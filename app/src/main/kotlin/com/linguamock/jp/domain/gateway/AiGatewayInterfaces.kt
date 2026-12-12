@@ -32,7 +32,8 @@ data class AiModelConfig(
         const val DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
 
         const val DEFAULT_OPENROUTER_LLM_MODEL = "deepseek/deepseek-v4-flash-0731"
-        const val DEFAULT_OPENROUTER_TTS_MODEL = "hexgrad/kokoro-82m"
+        const val DEFAULT_OPENROUTER_TTS_MODEL = "qwen/qwen-audio-3.1-tts-flash"
+        const val LEGACY_OPENROUTER_TTS_MODEL = "hexgrad/kokoro-82m"
         const val DEFAULT_OPENROUTER_IMAGE_MODEL = "meta/muse-image"
 
         val llmCandidates = listOf("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-4-argon")
@@ -46,6 +47,7 @@ data class AiModelConfig(
             "google/gemini-4-hydrogen"
         )
         val openRouterTtsCandidates = listOf(
+            "qwen/qwen-audio-3.1-tts-flash",
             "hexgrad/kokoro-82m",
             "heygen/heygen-voice-1-turbo:free",
             "heygen/heygen-voice-1-turbo",

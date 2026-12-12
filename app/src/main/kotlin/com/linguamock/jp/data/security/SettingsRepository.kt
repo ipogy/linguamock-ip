@@ -42,6 +42,7 @@ class SettingsRepository(private val context: Context) {
     private val targetScoreKey = intPreferencesKey("target_score")
     private val cacheLimitMbKey = intPreferencesKey("cache_limit_mb")
     private val lastTierLabelKey = stringPreferencesKey("last_tier_label")
+    private val ttsQwenMigratedKey = booleanPreferencesKey("tts_qwen_migrated")
 
     val settingsFlow: Flow<AppSettings> =
         context.appSettingsDataStore.data.map { prefs ->
@@ -77,6 +78,29 @@ class SettingsRepository(private val context: Context) {
         }
 
     suspend fun currentSettings(): AppSettings = settingsFlow.first()
+
+    /**
+     * 旧既定（Kokoro）のままの OpenRouter 利用者を Qwen Audio へ一度だけ移行する。
+     * 移行後にユーザーが別モデルを選んだ場合は上書きしない。
+     */
+    suspend fun migrateLegacyOpenRouterTtsToQwen() {
+        context.appSettingsDataStore.edit { prefs ->
+            if (prefs[ttsQwenMigratedKey] == true) return@edit
+            val provider = AiProvider.entries.firstOrNull { it.name == prefs[aiProviderKey] }
+            if (provider == AiProvider.OPEN_ROUTER) {
+                val legacy = AiModelConfig.LEGACY_OPENROUTER_TTS_MODEL
+                val conversation = prefs[ttsConvModelKey]
+                val single = prefs[ttsSingleModelKey]
+                val untouched = (conversation == null || conversation == legacy) &&
+                    (single == null || single == legacy)
+                if (untouched) {
+                    prefs[ttsConvModelKey] = AiModelConfig.DEFAULT_OPENROUTER_TTS_MODEL
+                    prefs[ttsSingleModelKey] = AiModelConfig.DEFAULT_OPENROUTER_TTS_MODEL
+                }
+            }
+            prefs[ttsQwenMigratedKey] = true
+        }
+    }
 
     suspend fun saveSettings(settings: AppSettings) {
         context.appSettingsDataStore.edit { prefs ->
