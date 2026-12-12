@@ -88,6 +88,7 @@ object GeminiPromptFactory {
             Required question-type mix across items: ${interactions.joinToString(" | ")}.
             Accent rotation preference: ${accents.joinToString { it.code }}.
             Avoid repeating recent items: ${formatAvoidList(avoidTopics)}.
+            promptEn must be the spoken question only. Never prefix it with speaker labels or role tags such as "Man:", "Woman:", "M:" or "W:" (the text is read aloud verbatim).
             Do not include option labels in textEn. $CLICHE_GUARD
         """.trimIndent()
     }
@@ -113,6 +114,7 @@ object GeminiPromptFactory {
             "Set graphic to null."
         }}
             If using INTENTION_QUOTE, quote the speaker's exact words verbatim.
+            Never put speaker labels, role names or speaker IDs inside turns[].textEn (the text is read aloud verbatim).
             Avoid repeating these recent topics: ${formatAvoidList(avoidTopics)}.
         """.trimIndent()
     }
@@ -136,6 +138,7 @@ object GeminiPromptFactory {
             "Set graphic to null."
         }}
             Avoid repeating these recent topics: ${formatAvoidList(avoidTopics)}.
+            Never put speaker labels or role names inside segments[].textEn (the text is read aloud verbatim).
         """.trimIndent()
     }
 

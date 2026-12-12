@@ -3,6 +3,7 @@ package com.linguamock.jp.domain.engine
 import com.linguamock.jp.domain.model.Part1QuestionDto
 import com.linguamock.jp.domain.model.Part2BatchResponseDto
 import com.linguamock.jp.domain.model.Part3SetResponseDto
+import com.linguamock.jp.domain.model.Part3TurnDto
 import com.linguamock.jp.domain.model.Part4SetResponseDto
 import com.linguamock.jp.domain.model.Part5BatchResponseDto
 import com.linguamock.jp.domain.model.Part6SetResponseDto
@@ -30,6 +31,9 @@ object QuestionValidator {
         if (dto.statements.any { it.textEn.isBlank() }) {
             errors += "Part 1 statement textEn cannot be blank."
         }
+        if (dto.statements.any { SpeechScriptCleaner.containsSpeakerLabel(it.textEn) }) {
+            errors += "Part 1 statement contains a speaker label; labels are spoken by TTS."
+        }
         return errors
     }
 
@@ -40,9 +44,15 @@ object QuestionValidator {
         }
         dto.questions.forEachIndexed { idx, q ->
             if (q.promptEn.isBlank()) errors += "Part 2[$idx] promptEn blank."
+            if (SpeechScriptCleaner.containsSpeakerLabel(q.promptEn)) {
+                errors += "Part 2[$idx] promptEn contains a speaker label; labels are spoken by TTS."
+            }
             if (q.options.size != PART2_CHOICES) errors += "Part 2[$idx] must have $PART2_CHOICES options."
             if (q.correctIndex !in 0 until PART2_CHOICES) errors += "Part 2[$idx] correctIndex out of range."
             if (q.options.any { it.textEn.isBlank() }) errors += "Part 2[$idx] has blank option."
+            if (q.options.any { SpeechScriptCleaner.containsSpeakerLabel(it.textEn) }) {
+                errors += "Part 2[$idx] option contains a speaker label; labels are spoken by TTS."
+            }
         }
         return errors
     }
@@ -52,8 +62,8 @@ object QuestionValidator {
         val speakerIds = dto.speakers.map { it.speakerId }.toSet()
         if (dto.speakers.size != 2) errors += "Part 3 requires 2 speakers."
         if (dto.turns.isEmpty()) errors += "Part 3 turns cannot be empty."
-        if (dto.turns.any { it.speakerId !in speakerIds || it.textEn.isBlank() }) {
-            errors += "Part 3 contains undefined speakerId or empty turn text."
+        if (hasInvalidTurn(dto.turns, speakerIds)) {
+            errors += "Part 3 contains undefined speakerId, empty turn text, or a speaker label."
         }
         if (expectGraphic && dto.graphic == null) {
             errors += "Part 3 graphic expected but graphic object is null."
@@ -76,10 +86,19 @@ object QuestionValidator {
         return errors
     }
 
+    private fun hasInvalidTurn(turns: List<Part3TurnDto>, speakerIds: Set<String>): Boolean = turns.any {
+        it.speakerId !in speakerIds ||
+            it.textEn.isBlank() ||
+            SpeechScriptCleaner.containsSpeakerLabel(it.textEn)
+    }
+
     fun validatePart4Set(dto: Part4SetResponseDto, expectGraphic: Boolean): List<String> {
         val errors = mutableListOf<String>()
         if (dto.segments.isEmpty() || dto.segments.any { it.textEn.isBlank() }) {
             errors += "Part 4 segments cannot be empty."
+        }
+        if (dto.segments.any { SpeechScriptCleaner.containsSpeakerLabel(it.textEn) }) {
+            errors += "Part 4 segment text contains a speaker label; labels are spoken by TTS."
         }
         if (expectGraphic && dto.graphic == null) {
             errors += "Part 4 graphic expected but graphic object is null."

@@ -2,6 +2,7 @@ package com.linguamock.jp.data.remote.gemini
 
 import com.linguamock.jp.data.local.AudioCacheManager
 import com.linguamock.jp.data.remote.QuestionAudioSynthesizer
+import com.linguamock.jp.domain.engine.SpeechScriptCleaner
 import com.linguamock.jp.domain.gateway.AiModelConfig
 import com.linguamock.jp.domain.gateway.ListeningTtsClient
 import com.linguamock.jp.domain.model.EnglishAccent
@@ -46,7 +47,7 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
                 async {
                     val wav = ttsClient.synthesizeSingleSpeakerWav(
                         modelId = config.ttsSingleModel,
-                        text = "(${opt.label}) ${opt.textEn}",
+                        text = "(${opt.label}) ${SpeechScriptCleaner.clean(opt.textEn)}",
                         accent = accent,
                         styleHint = "neutral clear test narrator pace",
                         voiceName = "Kore"
@@ -70,7 +71,7 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
         val rAccent = question.listeningTurns.getOrNull(1)?.accent ?: EnglishAccent.US
         val promptWav = ttsClient.synthesizeSingleSpeakerWav(
             modelId = config.ttsSingleModel,
-            text = question.promptEn,
+            text = SpeechScriptCleaner.clean(question.promptEn),
             accent = qAccent,
             styleHint = "natural conversational question",
             voiceName = "Puck"
@@ -82,7 +83,7 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
                 async {
                     val wav = ttsClient.synthesizeSingleSpeakerWav(
                         modelId = config.ttsSingleModel,
-                        text = "(${opt.label}) ${opt.textEn}",
+                        text = "(${opt.label}) ${SpeechScriptCleaner.clean(opt.textEn)}",
                         accent = rAccent,
                         styleHint = "natural conversational response",
                         voiceName = "Kore"
@@ -104,14 +105,14 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
         val mainPath = cacheManager.findExistingFile(sessionId, mainFileName) ?: run {
             val convWav = ttsClient.synthesizeConversationWav(
                 modelId = config.ttsConversationModel,
-                turns = question.listeningTurns,
+                turns = question.listeningTurns.map { it.copy(textEn = SpeechScriptCleaner.clean(it.textEn)) },
                 speakerVoices = mapOf("SPEAKER_A" to "Puck", "SPEAKER_B" to "Kore")
             )
             cacheManager.saveAudioWav(sessionId, mainFileName, convWav)
         }
         val qWav = ttsClient.synthesizeSingleSpeakerWav(
             modelId = config.ttsSingleModel,
-            text = question.promptEn,
+            text = SpeechScriptCleaner.clean(question.promptEn),
             accent = EnglishAccent.US,
             styleHint = "clear test question narrator",
             voiceName = "Aoede"
@@ -129,7 +130,9 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
         val mainFileName = "${spec.audioGroupId}_talk.wav"
         val mainPath = cacheManager.findExistingFile(sessionId, mainFileName) ?: run {
             val accent = question.listeningTurns.firstOrNull()?.accent ?: EnglishAccent.US
-            val fullScript = question.listeningTurns.joinToString(" <short pause> ") { it.textEn }
+            val fullScript = SpeechScriptCleaner.clean(
+                question.listeningTurns.joinToString(" <short pause> ") { it.textEn }
+            )
             val talkWav = ttsClient.synthesizeSingleSpeakerWav(
                 modelId = config.ttsConversationModel,
                 text = fullScript,
@@ -141,7 +144,7 @@ class PartAudioSynthesizer(private val ttsClient: ListeningTtsClient, private va
         }
         val qWav = ttsClient.synthesizeSingleSpeakerWav(
             modelId = config.ttsSingleModel,
-            text = question.promptEn,
+            text = SpeechScriptCleaner.clean(question.promptEn),
             accent = EnglishAccent.US,
             styleHint = "clear test question narrator",
             voiceName = "Aoede"

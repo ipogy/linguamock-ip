@@ -2,6 +2,7 @@ package com.linguamock.jp.data.remote.openrouter
 
 import com.linguamock.jp.data.local.AudioCacheManager
 import com.linguamock.jp.data.remote.QuestionAudioSynthesizer
+import com.linguamock.jp.domain.engine.SpeechScriptCleaner
 import com.linguamock.jp.domain.gateway.AiModelConfig
 import com.linguamock.jp.domain.model.EnglishAccent
 import com.linguamock.jp.domain.model.ExamQuestion
@@ -233,13 +234,14 @@ class OpenRouterAudioSynthesizer(
         profile: OpenRouterTtsProfile
     ): String {
         cacheManager.findExistingFile(sessionId, fileName)?.let { return it }
+        val speakable = SpeechScriptCleaner.clean(text)
         val instructions = styleHint.takeIf { profile.supportsInstructions && it.isNotBlank() }
         val rawBytes = if (profile.serializeRequests) {
             freeTierMutex.withLock {
-                restClient.generateSpeech(modelId, text, voice, profile.format, instructions)
+                restClient.generateSpeech(modelId, speakable, voice, profile.format, instructions)
             }
         } else {
-            restClient.generateSpeech(modelId, text, voice, profile.format, instructions)
+            restClient.generateSpeech(modelId, speakable, voice, profile.format, instructions)
         }
         return cacheManager.saveAudioFile(
             sessionId = sessionId,
